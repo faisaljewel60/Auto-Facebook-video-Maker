@@ -1,0 +1,35 @@
+name: Auto Facebook Video Maker
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Video topic'
+        required: true
+        default: '3 AI tools that save time'
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Video Script with Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TOPIC: ${{ github.event.inputs.topic }}
+        run: |
+          PAYLOAD=$(jq -n --arg topic "$TOPIC" '{
+            contents: [{
+              parts: [{
+                text: ("Write a 45-second engaging Facebook Reels video script with a hook, body, and call-to-action about: " + $topic)
+              }]
+            }]
+          }')
+
+          curl -s "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" \
+            -H "x-goog-api-key: $GEMINI_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" | jq -r '.candidates[0].content.parts[0].text'
